@@ -10,7 +10,7 @@ on:
 
 jobs:
   respaldar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # versión fija: Playwright aún no soporta 26.04
     env:
       NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
     steps:
