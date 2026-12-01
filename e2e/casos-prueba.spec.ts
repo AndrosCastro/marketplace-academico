@@ -269,7 +269,8 @@ test("CP-22 Mensaje con PDF: lo ve la otra parte y no una tercera persona", asyn
     buffer: Buffer.from("%PDF-1.4\n% guia de prueba\n"),
   });
   await pB.getByRole("button", { name: "Enviar" }).click();
-  await expect(pB.getByText("guia-parcial.pdf")).toBeVisible();
+  // Espera el enlace del mensaje guardado (no la vista previa del archivo, que aparece antes de enviarse).
+  await expect(pB.getByRole("link", { name: /guia-parcial\.pdf/ })).toBeVisible({ timeout: 15000 });
   await pA.goto(`/solicitudes/${solicitudId}`);
   const enlace = pA.getByRole("link", { name: /guia-parcial\.pdf/ });
   await expect(enlace).toBeVisible();
