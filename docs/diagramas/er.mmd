@@ -1,0 +1,53 @@
+%% Modelo entidad-relación (sale de prisma/schema.prisma). PK = llave primaria, FK = llave foránea.
+erDiagram
+  UNIVERSIDAD ||--o{ CARRERA : tiene
+  CARRERA ||--o{ MATERIA : tiene
+  UNIVERSIDAD ||--o{ USUARIO : estudia
+  USUARIO ||--o{ SERVICIO : ofrece
+  CATEGORIA ||--o{ SERVICIO : clasifica
+  MATERIA ||--o{ SERVICIO : "es de"
+  USUARIO ||--o{ FAVORITO : guarda
+  SERVICIO ||--o{ FAVORITO : "es guardado"
+  USUARIO ||--o{ SOLICITUD : "solicita (cliente)"
+  SERVICIO ||--o{ SOLICITUD : recibe
+  SOLICITUD ||--o{ MENSAJE : contiene
+  USUARIO ||--o{ MENSAJE : envia
+  SOLICITUD ||--o| RESENA : "se califica"
+  USUARIO ||--o{ REPORTE : reporta
+  SERVICIO ||--o{ REPORTE : "es reportado"
+  EQUIPO ||--o{ REPORTE : resuelve
+  EQUIPO ||--o{ SERVICIO : revisa
+  EQUIPO ||--o{ EQUIPO_SESION : abre
+  EQUIPO ||--o{ CODIGO_RESPALDO : tiene
+  EQUIPO ||--o{ BITACORA : genera
+  USUARIO ||--o{ BITACORA : genera
+  USUARIO ||--o{ SESION : abre
+
+  USUARIO { string id_usuario PK
+    string correo UK "minúsculas"
+    string contrasenia "hash bcrypt"
+    int id_universidad FK
+    decimal reputacion "promedio RF-14" }
+  SERVICIO { string id_servicio PK
+    string id_proveedor FK
+    int id_categoria FK
+    int id_materia FK
+    decimal precio "≥ 0"
+    enum estado "EN_REVISION, ACTIVO, RECHAZADO, RETIRADO"
+    string motivo_rechazo "obligatorio si RECHAZADO" }
+  SOLICITUD { string id_solicitud PK
+    string id_cliente FK
+    string id_servicio FK
+    enum estado "7 estados"
+    decimal precio_acordado "≥ 0" }
+  RESENA { string id_resena PK
+    string id_solicitud FK "única"
+    int calificacion "1 a 5" }
+  EQUIPO { string id_equipo PK
+    string correo UK
+    enum rol "DUENO, ADMIN, MODERADOR"
+    string totp_secreto "cifrado AES-256-GCM" }
+  BITACORA { string id PK
+    string accion
+    json cambios "antes → después"
+    datetime fecha "inmutable" }

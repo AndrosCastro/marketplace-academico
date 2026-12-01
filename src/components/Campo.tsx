@@ -1,4 +1,5 @@
 "use client";
+// Campo de formulario accesible (etiqueta, ayuda y error junto al campo) y botón que muestra «procesando».
 import { useFormStatus } from "react-dom";
 
 type Props = {

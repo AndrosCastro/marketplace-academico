@@ -1,0 +1,12 @@
+%% DFD nivel 0 (contexto): studia al centro y las entidades externas con los datos que intercambian.
+flowchart LR
+  V([Visitante]) -- "búsqueda y filtros" --> S((Sistema studia))
+  S -- "catálogo y reputación" --> V
+  E([Estudiante]) -- "registro, servicios, solicitudes, mensajes, reseñas, reportes" --> S
+  S -- "estados, chat, contacto tras el pago" --> E
+  M([Moderador]) -- "aprobar / rechazar con motivo, atender reportes" --> S
+  S -- "cola de revisión y reportes" --> M
+  A([Administrador / Dueño]) -- "catálogo académico, ajustes, equipo y roles" --> S
+  S -- "bitácora y métricas" --> A
+  MA([Microsoft Authenticator]) -- "código de 6 dígitos" --> S
+  S -- "contacto externo" --> W([WhatsApp])

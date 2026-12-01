@@ -399,8 +399,9 @@ test("CP-30 Seguridad: rutas privadas sin sesión, datos sensibles ocultos y enc
     expect(html).not.toContain("$2b$");
   }
   // Un estudiante no entra al panel de administración
+  // Una sesión de estudiante no abre el panel: pide la cuenta del equipo
   await pC.goto("/admin");
-  await expect(pC).toHaveURL(/sin-permiso/);
+  await expect(pC).toHaveURL(/\/admin\/login/);
   // Encabezados de seguridad
   const h = (await p.request.get("/servicios")).headers();
   expect(h["x-frame-options"]).toBe("DENY");
@@ -475,10 +476,13 @@ test("CP-32 Compatibilidad: 360 px sin desplazamiento horizontal (Edge y Chrome)
   const edge = await browser.newContext({ viewport: { width: 360, height: 740 } });
   await revisar(edge);
   await edge.close();
-  const chrome = await chromium.launch({ channel: "chrome" });
-  const ctxChrome = await chrome.newContext({ viewport: { width: 360, height: 740 } });
-  await revisar(ctxChrome);
-  await chrome.close();
+  // En la revisión de GitHub (CI) solo hay Chromium; en la PC del equipo también se prueba Google Chrome.
+  if (process.env.E2E_CHANNEL !== "chromium") {
+    const chrome = await chromium.launch({ channel: "chrome" });
+    const ctxChrome = await chrome.newContext({ viewport: { width: 360, height: 740 } });
+    await revisar(ctxChrome);
+    await chrome.close();
+  }
 });
 
 test("CP-33 Integridad: formularios incompletos y servicio inexistente se rechazan", async () => {

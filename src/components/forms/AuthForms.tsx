@@ -1,4 +1,5 @@
 "use client";
+// Formularios de inicio de sesión y registro. La validación real la hace el servidor (actions/auth.ts).
 import { useActionState } from "react";
 import Link from "next/link";
 import { registrar, iniciarSesion } from "@/actions/auth";
@@ -26,7 +27,7 @@ export function FormLogin({ next }: { next?: string }) {
   );
 }
 
-export function FormRegistro({ dominios }: { dominios: string[] }) {
+export function FormRegistro({ dominios, universidades }: { dominios: string[]; universidades: { id: number; siglas: string; nombre: string }[] }) {
   const [st, accion] = useActionState(registrar, undefined);
   // autoComplete="off": evita la lista de sugerencias de autocompletado, que hace cerrarse
   // Brave 1.99 en Windows (falla de Brave en UIAutomationCore al mostrar sugerencias).
@@ -45,6 +46,19 @@ export function FormRegistro({ dominios }: { dominios: string[] }) {
         error={st?.campos?.correo}
         ayuda={dominios.length ? `Solo correos institucionales: ${dominios.map((d) => "@" + d).join(", ")}` : "Tu correo nunca se muestra públicamente."}
       />
+      <div>
+        <label htmlFor="campo-universidadId" className="etiqueta">
+          Universidad
+        </label>
+        <select id="campo-universidadId" name="universidadId" className="campo" defaultValue="">
+          <option value="">Detectar por mi correo institucional</option>
+          {universidades.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.siglas} · {u.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
       <Campo nombre="carrera" etiqueta="Carrera" autoComplete="off" maxLength={100} placeholder="Ej. Ingeniería en Computación" valor={st?.valores?.carrera} error={st?.campos?.carrera} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo

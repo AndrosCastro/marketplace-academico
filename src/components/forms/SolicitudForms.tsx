@@ -1,4 +1,5 @@
 "use client";
+// Formularios de una solicitud: cambios de estado (RF-11), pago (RF-15), chat con archivos (RF-16) y calificación (RF-12).
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cambiarEstadoSolicitud, confirmarPago, enviarMensaje, calificar } from "@/actions/solicitudes";

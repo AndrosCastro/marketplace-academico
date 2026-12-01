@@ -1,0 +1,13 @@
+%% Máquina de estados de la solicitud (RF-11, RF-15, RN-05). Se valida en el servidor con src/lib/estados.ts.
+stateDiagram-v2
+  [*] --> Pendiente: cliente solicita
+  Pendiente --> Aceptada: proveedor acepta
+  Pendiente --> Rechazada: proveedor rechaza
+  Pendiente --> Cancelada: cliente cancela
+  Aceptada --> PagoConfirmado: proveedor confirma pago
+  Aceptada --> Cancelada: cliente cancela
+  PagoConfirmado --> Entregada: proveedor entrega (RN-05)
+  Entregada --> Completada: cliente confirma recepción
+  Completada --> [*]: se habilita la calificación
+  Rechazada --> [*]
+  Cancelada --> [*]

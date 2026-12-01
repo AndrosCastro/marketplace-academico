@@ -16,11 +16,32 @@ datasource db {
 
 enum Rol {
   ESTUDIANTE
+}
+
+// Roles del equipo que administra el panel (cuentas separadas de los estudiantes).
+enum RolEquipo {
+  DUENO
   ADMIN
+  MODERADOR
+}
+
+// Etapas de la sesión del panel: primero contraseña (MFA pendiente), luego código del autenticador.
+enum EtapaSesion {
+  MFA
+  COMPLETA
+}
+
+enum TipoReporte {
+  EXAMEN_O_TAREA
+  ESTAFA
+  CONTENIDO_INAPROPIADO
+  OTRO
 }
 
 enum EstadoServicio {
+  EN_REVISION // con moderación previa activada, espera aprobación
   ACTIVO
+  RECHAZADO // el moderador lo rechazó con un motivo obligatorio
   RETIRADO
 }
 
@@ -60,26 +81,29 @@ enum EstadoReporte {
 // USUARIOS (RF-01 a RF-03, RF-14)
 // ---------------------------------------------------------------------
 model Usuario {
-  id              String    @id @default(cuid()) @map("id_usuario")
-  nombre          String    @db.VarChar(100)
-  correo          String    @unique @db.VarChar(150)
-  contrasenia     String    @db.VarChar(255) // hash bcrypt, nunca texto plano
-  carrera         String?   @db.VarChar(100)
-  contacto        String?   @db.VarChar(30) // WhatsApp/teléfono: solo visible con pago confirmado
-  descripcion     String?   @db.Text
-  habilidades     String?   @db.VarChar(255)
-  rol             Rol       @default(ESTUDIANTE)
-  activo          Boolean   @default(true) // false = suspendido por un administrador
-  reputacion      Decimal?  @db.Decimal(3, 2) // promedio (RF-14); null = "Sin calificaciones"
-  totalResenas    Int       @default(0) @map("total_resenas")
-  fechaRegistro   DateTime  @default(now()) @map("fecha_registro")
+  id            String   @id @default(cuid()) @map("id_usuario")
+  nombre        String   @db.VarChar(100)
+  correo        String   @unique @db.VarChar(150)
+  contrasenia   String   @db.VarChar(255) // hash bcrypt, nunca texto plano
+  carrera       String?  @db.VarChar(100)
+  universidadId Int?     @map("id_universidad")
+  contacto      String?  @db.VarChar(30) // WhatsApp/teléfono: solo visible con pago confirmado
+  descripcion   String?  @db.Text
+  habilidades   String?  @db.VarChar(255)
+  rol           Rol      @default(ESTUDIANTE)
+  activo        Boolean  @default(true) // false = suspendido por un administrador
+  reputacion    Decimal? @db.Decimal(3, 2) // promedio (RF-14); null = "Sin calificaciones"
+  totalResenas  Int      @default(0) @map("total_resenas")
+  fechaRegistro DateTime @default(now()) @map("fecha_registro")
 
-  servicios       Servicio[]
-  solicitudes     Solicitud[] @relation("ClienteSolicitudes")
-  mensajes        Mensaje[]
-  sesiones        Sesion[]
-  reportes        Reporte[]   @relation("ReportesCreados")
-  bitacora        Bitacora[]
+  servicios   Servicio[]
+  solicitudes Solicitud[]  @relation("ClienteSolicitudes")
+  mensajes    Mensaje[]
+  sesiones    Sesion[]
+  reportes    Reporte[]    @relation("ReportesCreados")
+  bitacora    Bitacora[]
+  favoritos   Favorito[]
+  universidad Universidad? @relation(fields: [universidadId], references: [id], onDelete: SetNull)
 
   @@map("usuarios")
 }
@@ -93,6 +117,8 @@ model Categoria {
   slug        String     @unique @db.VarChar(100)
   descripcion String?    @db.Text
   icono       String     @default("✨") @db.VarChar(8)
+  orden       Int        @default(0)
+  visible     Boolean    @default(true)
   servicios   Servicio[]
 
   @@map("categorias")
@@ -112,15 +138,23 @@ model Servicio {
   modalidad         Modalidad?
   horario           String?        @db.VarChar(150)
   estado            EstadoServicio @default(ACTIVO)
+  materiaId         Int?           @map("id_materia")
+  motivoRechazo     String?        @map("motivo_rechazo") @db.VarChar(300)
+  revisadoPorId     String?        @map("id_revisado_por")
+  fechaRevision     DateTime?      @map("fecha_revision")
   fechaPublicacion  DateTime       @default(now()) @map("fecha_publicacion")
   fechaModificacion DateTime?      @updatedAt @map("fecha_modificacion")
 
   proveedor   Usuario     @relation(fields: [proveedorId], references: [id], onDelete: Restrict)
   categoria   Categoria   @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  materia     Materia?    @relation(fields: [materiaId], references: [id], onDelete: Restrict)
+  revisadoPor Equipo?     @relation("ServiciosRevisados", fields: [revisadoPorId], references: [id], onDelete: SetNull)
   solicitudes Solicitud[]
   reportes    Reporte[]
+  favoritos   Favorito[]
 
   @@index([estado, fechaPublicacion])
+  @@index([materiaId])
   @@index([categoriaId])
   @@index([proveedorId])
   @@map("servicios")
@@ -161,15 +195,15 @@ model Solicitud {
 // descarguen a través de una ruta que verifica permisos.
 // ---------------------------------------------------------------------
 model Mensaje {
-  id             String   @id @default(cuid()) @map("id_mensaje")
-  solicitudId    String   @map("id_solicitud")
-  remitenteId    String   @map("id_remitente")
-  contenido      String?  @db.Text
-  archivoNombre  String?  @map("archivo_nombre") @db.VarChar(150)
-  archivoTipo    String?  @map("archivo_tipo") @db.VarChar(100)
-  archivoTamano  Int?     @map("archivo_tamano")
-  archivoDatos   Bytes?   @map("archivo_datos")
-  fechaEnvio     DateTime @default(now()) @map("fecha_envio")
+  id            String   @id @default(cuid()) @map("id_mensaje")
+  solicitudId   String   @map("id_solicitud")
+  remitenteId   String   @map("id_remitente")
+  contenido     String?  @db.Text
+  archivoNombre String?  @map("archivo_nombre") @db.VarChar(150)
+  archivoTipo   String?  @map("archivo_tipo") @db.VarChar(100)
+  archivoTamano Int?     @map("archivo_tamano")
+  archivoDatos  Bytes?   @map("archivo_datos")
+  fechaEnvio    DateTime @default(now()) @map("fecha_envio")
 
   solicitud Solicitud @relation(fields: [solicitudId], references: [id], onDelete: Restrict)
   remitente Usuario   @relation(fields: [remitenteId], references: [id], onDelete: Restrict)
@@ -197,13 +231,13 @@ model Resena {
 // SEGURIDAD: sesiones en servidor, intentos de acceso, bitácora
 // ---------------------------------------------------------------------
 model Sesion {
-  id          String   @id @default(cuid())
-  tokenHash   String   @unique @map("token_hash") @db.VarChar(64) // SHA-256 del token; el token real solo vive en la cookie
-  usuarioId   String   @map("id_usuario")
-  creada      DateTime @default(now())
-  ultimoUso   DateTime @default(now()) @map("ultimo_uso")
-  expira      DateTime
-  userAgent   String?  @map("user_agent") @db.VarChar(255)
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @map("token_hash") @db.VarChar(64) // SHA-256 del token; el token real solo vive en la cookie
+  usuarioId String   @map("id_usuario")
+  creada    DateTime @default(now())
+  ultimoUso DateTime @default(now()) @map("ultimo_uso")
+  expira    DateTime
+  userAgent String?  @map("user_agent") @db.VarChar(255)
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
@@ -221,16 +255,24 @@ model IntentoAcceso {
   @@map("intentos_acceso")
 }
 
+// Bitácora: eventos de estudiantes (usuarioId) y del equipo del panel (equipoId).
+// "cambios" guarda solo lo que cambió: { campo: [antes, después] }, nunca secretos.
 model Bitacora {
   id        String   @id @default(cuid())
   usuarioId String?  @map("id_usuario")
+  equipoId  String?  @map("id_equipo")
   accion    String   @db.VarChar(60)
+  entidad   String?  @db.VarChar(40)
+  entidadId String?  @map("entidad_id") @db.VarChar(40)
   detalle   String?  @db.VarChar(500)
+  cambios   Json?
   fecha     DateTime @default(now())
 
   usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  equipo  Equipo?  @relation(fields: [equipoId], references: [id], onDelete: SetNull)
 
   @@index([fecha])
+  @@index([equipoId, fecha])
   @@map("bitacora")
 }
 
@@ -238,16 +280,134 @@ model Bitacora {
 // MODERACIÓN (RN-11 integridad académica, evolución 2.6 de la SRS)
 // ---------------------------------------------------------------------
 model Reporte {
-  id          String        @id @default(cuid())
-  servicioId  String        @map("id_servicio")
-  reportanteId String       @map("id_reportante")
-  motivo      String        @db.VarChar(500)
-  estado      EstadoReporte @default(ABIERTO)
-  fecha       DateTime      @default(now())
+  id              String        @id @default(cuid())
+  servicioId      String        @map("id_servicio")
+  reportanteId    String        @map("id_reportante")
+  tipo            TipoReporte   @default(OTRO)
+  motivo          String        @db.VarChar(500)
+  estado          EstadoReporte @default(ABIERTO)
+  fecha           DateTime      @default(now())
+  resueltoPorId   String?       @map("id_resuelto_por")
+  fechaResolucion DateTime?     @map("fecha_resolucion")
 
-  servicio   Servicio @relation(fields: [servicioId], references: [id], onDelete: Restrict)
-  reportante Usuario  @relation("ReportesCreados", fields: [reportanteId], references: [id], onDelete: Restrict)
+  servicio    Servicio @relation(fields: [servicioId], references: [id], onDelete: Restrict)
+  reportante  Usuario  @relation("ReportesCreados", fields: [reportanteId], references: [id], onDelete: Restrict)
+  resueltoPor Equipo?  @relation("ReportesResueltos", fields: [resueltoPorId], references: [id], onDelete: SetNull)
 
   @@unique([servicioId, reportanteId])
   @@map("reportes")
+}
+
+// ---------------------------------------------------------------------
+// CATÁLOGO ACADÉMICO: universidad → carrera → materia (3FN, sin repetir nombres)
+// No se borra una carrera con materias ni una universidad con carreras (Restrict).
+// ---------------------------------------------------------------------
+model Universidad {
+  id            Int       @id @default(autoincrement()) @map("id_universidad")
+  nombre        String    @unique @db.VarChar(120)
+  siglas        String    @unique @db.VarChar(12)
+  dominioCorreo String?   @map("dominio_correo") @db.VarChar(60)
+  activa        Boolean   @default(true)
+  carreras      Carrera[]
+  usuarios      Usuario[]
+
+  @@map("universidades")
+}
+
+model Carrera {
+  id            Int         @id @default(autoincrement()) @map("id_carrera")
+  universidadId Int         @map("id_universidad")
+  nombre        String      @db.VarChar(120)
+  activa        Boolean     @default(true)
+  universidad   Universidad @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  materias      Materia[]
+
+  @@unique([universidadId, nombre])
+  @@map("carreras")
+}
+
+model Materia {
+  id        Int        @id @default(autoincrement()) @map("id_materia")
+  carreraId Int        @map("id_carrera")
+  nombre    String     @db.VarChar(120)
+  codigo    String?    @db.VarChar(20)
+  activa    Boolean    @default(true)
+  carrera   Carrera    @relation(fields: [carreraId], references: [id], onDelete: Restrict)
+  servicios Servicio[]
+
+  @@unique([carreraId, nombre])
+  @@map("materias")
+}
+
+// Favoritos: relación muchos a muchos entre estudiantes y servicios.
+model Favorito {
+  usuarioId  String   @map("id_usuario")
+  servicioId String   @map("id_servicio")
+  fecha      DateTime @default(now())
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  servicio   Servicio @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, servicioId])
+  @@map("favoritos")
+}
+
+// ---------------------------------------------------------------------
+// EQUIPO DEL PANEL: cuentas separadas de los estudiantes, con Microsoft Authenticator.
+// ---------------------------------------------------------------------
+model Equipo {
+  id                     String    @id @default(cuid()) @map("id_equipo")
+  correo                 String    @unique @db.VarChar(150)
+  nombre                 String    @db.VarChar(100)
+  contrasenia            String    @db.VarChar(255) // hash bcrypt
+  rol                    RolEquipo @default(MODERADOR)
+  activo                 Boolean   @default(true)
+  debeCambiarContrasenia Boolean   @default(true) @map("debe_cambiar_contrasenia")
+  totpSecreto            String?   @map("totp_secreto") @db.VarChar(255) // cifrado con AES-256-GCM
+  totpActivo             Boolean   @default(false) @map("totp_activo")
+  totpUltimoPaso         Int?      @map("totp_ultimo_paso") // un código no se usa dos veces
+  bitacoraVistaEn        DateTime? @map("bitacora_vista_en")
+  creado                 DateTime  @default(now())
+
+  sesiones           EquipoSesion[]
+  codigos            CodigoRespaldo[]
+  bitacora           Bitacora[]
+  reportesResueltos  Reporte[]        @relation("ReportesResueltos")
+  serviciosRevisados Servicio[]       @relation("ServiciosRevisados")
+
+  @@map("equipo")
+}
+
+model EquipoSesion {
+  id        String      @id @default(cuid())
+  tokenHash String      @unique @map("token_hash") @db.VarChar(64)
+  equipoId  String      @map("id_equipo")
+  etapa     EtapaSesion @default(MFA)
+  creada    DateTime    @default(now())
+  ultimoUso DateTime    @default(now()) @map("ultimo_uso")
+  expira    DateTime
+  equipo    Equipo      @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+
+  @@index([equipoId])
+  @@map("equipo_sesiones")
+}
+
+// 8 códigos de respaldo de un solo uso; solo se guarda su SHA-256.
+model CodigoRespaldo {
+  id       String    @id @default(cuid())
+  equipoId String    @map("id_equipo")
+  hash     String    @db.VarChar(64)
+  usadoEn  DateTime? @map("usado_en")
+  equipo   Equipo    @relation(fields: [equipoId], references: [id], onDelete: Cascade)
+
+  @@index([equipoId])
+  @@map("codigos_respaldo")
+}
+
+// Ajustes editables desde el panel (moderación previa, límites, soporte).
+model Ajuste {
+  clave       String   @id @db.VarChar(60)
+  valor       String   @db.VarChar(500)
+  actualizado DateTime @default(now()) @updatedAt
+
+  @@map("ajustes")
 }

@@ -1,4 +1,5 @@
 "use client";
+// Formularios de perfil y cambio de contraseña del estudiante.
 import { useActionState } from "react";
 import { actualizarPerfil, cambiarContrasenia } from "@/actions/perfil";
 import { Campo, BotonEnviar } from "@/components/Campo";

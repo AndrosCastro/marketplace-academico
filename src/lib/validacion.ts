@@ -27,6 +27,10 @@ export const registroSchema = z
     nombre: texto(100).pipe(z.string().min(2, "Escribe tu nombre completo.")),
     correo: correoSchema,
     carrera: opcional(100),
+    universidadId: z
+      .union([z.literal(""), z.coerce.number().int().positive()])
+      .optional()
+      .transform((v) => (v === "" || v === undefined ? null : v)),
     contrasenia: contraseniaSchema,
     confirmacion: z.string(),
   })
@@ -65,6 +69,11 @@ export const servicioSchema = z.object({
     .optional()
     .transform((v) => (v ? v : null)),
   horario: opcional(150),
+  // Materia opcional del catálogo académico (universidad → carrera → materia)
+  materiaId: z
+    .union([z.literal(""), z.coerce.number().int().positive()])
+    .optional()
+    .transform((v) => (v === "" || v === undefined ? null : v)),
 });
 
 export const solicitudSchema = z.object({

@@ -1,15 +1,18 @@
 "use client";
+// Formularios de servicio: publicar/editar (RF-04/05), solicitar (RF-09) y reportar (RN-11).
 import { useActionState } from "react";
 import Link from "next/link";
 import { crearServicio, editarServicio, reportarServicio } from "@/actions/servicios";
 import { crearSolicitud } from "@/actions/solicitudes";
 import { Campo, BotonEnviar } from "@/components/Campo";
 import { Aviso } from "@/components/ui";
+import type { ArbolAcademico } from "@/lib/catalogo-academico";
+import { TIPO_REPORTE } from "@/lib/reportes";
 
 type Cat = { id: number; nombre: string; icono: string };
-type Inicial = Partial<Record<"id" | "titulo" | "descripcion" | "categoriaId" | "precio" | "unidadPrecio" | "modalidad" | "horario", string>>;
+type Inicial = Partial<Record<"id" | "titulo" | "descripcion" | "categoriaId" | "precio" | "unidadPrecio" | "modalidad" | "horario" | "materiaId", string>>;
 
-export function FormServicio({ categorias, inicial }: { categorias: Cat[]; inicial?: Inicial }) {
+export function FormServicio({ categorias, arbol, inicial }: { categorias: Cat[]; arbol: ArbolAcademico; inicial?: Inicial }) {
   const editar = !!inicial?.id;
   const [st, accion] = useActionState(editar ? editarServicio : crearServicio, undefined);
   const v = { ...inicial, ...st?.valores };
@@ -79,6 +82,30 @@ export function FormServicio({ categorias, inicial }: { categorias: Cat[]; inici
           </select>
         </div>
       </div>
+      <div>
+        <label htmlFor="materiaId" className="etiqueta">
+          Materia (opcional)
+        </label>
+        <select id="materiaId" name="materiaId" defaultValue={v.materiaId ?? ""} className={`campo ${e.materiaId ? "campo-error" : ""}`}>
+          <option value="">Sin materia específica</option>
+          {arbol.flatMap((u) =>
+            u.carreras.map((c) => (
+              <optgroup key={c.id} label={`${u.siglas} · ${c.nombre}`}>
+                {c.materias.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nombre}
+                  </option>
+                ))}
+              </optgroup>
+            )),
+          )}
+        </select>
+        {e.materiaId ? (
+          <p className="mt-1.5 text-xs font-semibold text-red-600">{e.materiaId}</p>
+        ) : (
+          <p className="mt-1.5 text-xs text-tinta/55">Ayuda a que te encuentren quienes buscan por universidad, carrera y materia.</p>
+        )}
+      </div>
       <Campo nombre="horario" etiqueta="Horario disponible" maxLength={150} valor={v.horario} error={e.horario} placeholder="Ej. Lunes a viernes, 6:00–9:00 p. m." />
       <div className="rounded-xl border border-mango-300 bg-mango-300/20 p-4 text-sm text-tinta/80">
         <strong>Integridad académica (RN-11):</strong> no se permiten servicios para hacer tareas, proyectos o exámenes que otra persona entregará como
@@ -138,6 +165,18 @@ export function FormReporte({ servicioId }: { servicioId: string }) {
       <form action={accion} className="mt-3 space-y-3">
         {st?.error && <Aviso tipo="error">{st.error}</Aviso>}
         <input type="hidden" name="servicioId" value={servicioId} />
+        <div>
+          <label htmlFor="tipo-reporte" className="etiqueta">
+            Tipo de problema
+          </label>
+          <select id="tipo-reporte" name="tipo" className="campo" defaultValue="EXAMEN_O_TAREA">
+            {Object.entries(TIPO_REPORTE).map(([k, t]) => (
+              <option key={k} value={k}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
         <Campo nombre="motivo" etiqueta="Motivo" area filas={3} maxLength={500} required error={st?.campos?.motivo} placeholder="Ej. Ofrece hacer exámenes por otra persona." />
         <BotonEnviar clase="btn-peligro" pendiente="Enviando…">
           Enviar reporte

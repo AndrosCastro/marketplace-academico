@@ -1,3 +1,4 @@
+// Pantalla de inicio de sesión / registro: panel de marca con la guacamaya a la izquierda y formulario a la derecha.
 import { SimboloStudia } from "./Logo";
 
 export function PantallaAuth({ titulo, sub, children }: { titulo: string; sub: string; children: React.ReactNode }) {

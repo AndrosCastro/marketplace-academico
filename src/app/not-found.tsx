@@ -1,3 +1,4 @@
+// Página 404 con la marca y un enlace de regreso.
 import Link from "next/link";
 import { Vacio } from "@/components/ui";
 

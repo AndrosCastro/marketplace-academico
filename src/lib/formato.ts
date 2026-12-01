@@ -1,3 +1,4 @@
+// Formatos para mostrar: lempiras, fechas en hora de Honduras, «hace X», iniciales y tamaño de archivo.
 export function lempiras(v: number | string | { toString(): string }): string {
   const n = typeof v === "number" ? v : Number(v.toString());
   return "L " + n.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

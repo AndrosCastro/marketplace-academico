@@ -1,3 +1,4 @@
+// Reseñas de un proveedor (RF-13): consulta paginada y lista visual.
 import { prisma } from "@/lib/db";
 import { fecha } from "@/lib/formato";
 import { Avatar } from "./ui";

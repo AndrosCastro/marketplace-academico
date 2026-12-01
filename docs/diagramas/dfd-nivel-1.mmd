@@ -1,0 +1,21 @@
+%% DFD nivel 1: procesos principales y almacenes de datos (D1–D7).
+flowchart TB
+  E([Estudiante]) -->|datos de registro| P1[P1 · Gestionar cuentas]
+  P1 -->|miembro| D1[(D1 Usuarios)]
+  E -->|datos del servicio| P2[P2 · Publicar servicio]
+  D3[(D3 Catálogo académico)] -->|materias| P2
+  P2 -->|servicio activo o en revisión| D2[(D2 Servicios)]
+  M([Moderador]) -->|decisión y motivo| P3[P3 · Moderar]
+  D2 -->|en revisión / reportados| P3
+  P3 -->|servicio aprobado o rechazado| D2
+  V([Visitante]) -->|búsqueda y filtros| P4[P4 · Buscar y consultar]
+  D2 -->|servicios activos| P4
+  D3 -->|universidad, carrera, materia| P4
+  E -->|solicitud, pago, mensajes| P5[P5 · Solicitar y coordinar]
+  P5 -->|solicitud y estados| D4[(D4 Solicitudes y mensajes)]
+  E -->|calificación o reporte| P6[P6 · Opinar y reportar]
+  P6 -->|reseña y reputación| D5[(D5 Reseñas y reportes)]
+  A([Administrador / Dueño]) -->|ajustes, catálogo, roles| P7[P7 · Administrar el panel]
+  P7 --> D3
+  P7 --> D6[(D6 Equipo y ajustes)]
+  P1 & P2 & P3 & P5 & P6 & P7 -->|evento| D7[(D7 Bitácora)]

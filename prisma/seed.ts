@@ -1,5 +1,5 @@
 // Datos de demostración para la Feria del Ingenio.
-// Ejecutar: npm run db:seed  (requiere SEED_ADMIN_PASSWORD y SEED_DEMO_PASSWORD en el entorno/.env)
+// Ejecutar: npm run db:seed  (requiere SEED_DEMO_PASSWORD y SEED_EQUIPO_PASSWORD en el entorno/.env)
 import { PrismaClient, type EstadoSolicitud } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { readFileSync, existsSync } from "node:fs";
@@ -76,32 +76,100 @@ const HISTORIAL: [number, string, EstadoSolicitud, number?, string?][] = [
   [5, "jose@marketplace.test", "CANCELADA"],
 ];
 
+// Catálogo académico: universidad → carrera → materias [nombre, código]
+const CATALOGO: { nombre: string; siglas: string; dominio: string; carreras: [string, [string, string][]][] }[] = [
+  {
+    nombre: "Universidad Tecnológica de Honduras",
+    siglas: "UTH",
+    dominio: "uth.hn",
+    carreras: [
+      ["Ingeniería en Computación", [["Programación I", "IC-101"], ["Bases de Datos I", "IC-210"], ["Estructuras de Datos", "IC-220"], ["Ingeniería de Software I", "IC-310"]]],
+      ["Ingeniería Industrial", [["Cálculo I", "MAT-101"], ["Cálculo II", "MAT-102"], ["Estadística I", "EST-201"], ["Investigación de Operaciones", "II-320"]]],
+      ["Ingeniería Civil", [["Dibujo Técnico y AutoCAD", "IC-115"], ["Hidráulica", "ICV-301"], ["Topografía", "ICV-210"]]],
+      ["Administración de Empresas", [["Comunicación Oral y Escrita", "COM-101"], ["Contabilidad I", "CON-101"]]],
+      ["Diseño Gráfico", [["Diseño Digital", "DG-201"], ["Producción Audiovisual", "DG-305"]]],
+      ["Formación general", [["Inglés I", "ING-101"], ["Inglés II", "ING-102"], ["Física I", "FIS-101"]]],
+    ],
+  },
+  {
+    nombre: "Universidad Nacional Autónoma de Honduras",
+    siglas: "UNAH",
+    dominio: "unah.hn",
+    carreras: [
+      ["Ingeniería en Sistemas", [["Programación I", "MM-314"], ["Matemática I", "MM-110"], ["Física General I", "FS-100"]]],
+      ["Medicina", [["Anatomía", "MED-101"], ["Bioquímica", "MED-120"]]],
+    ],
+  },
+  {
+    nombre: "Universidad Tecnológica Centroamericana",
+    siglas: "UNITEC",
+    dominio: "unitec.edu",
+    carreras: [["Ingeniería en Sistemas Computacionales", [["Programación Orientada a Objetos", "CCC-205"], ["Redes I", "CCC-310"]]]],
+  },
+];
+
+// Servicio (índice) → materia de UTH [carrera, materia]
+const MATERIA_DE: Record<number, [string, string]> = {
+  0: ["Ingeniería en Computación", "Programación I"],
+  1: ["Ingeniería en Computación", "Bases de Datos I"],
+  2: ["Ingeniería en Computación", "Ingeniería de Software I"],
+  3: ["Ingeniería Civil", "Dibujo Técnico y AutoCAD"],
+  4: ["Ingeniería Civil", "Hidráulica"],
+  5: ["Formación general", "Inglés II"],
+  6: ["Formación general", "Inglés I"],
+  7: ["Diseño Gráfico", "Diseño Digital"],
+  8: ["Diseño Gráfico", "Producción Audiovisual"],
+  10: ["Ingeniería Industrial", "Cálculo I"],
+  11: ["Ingeniería Industrial", "Estadística I"],
+  12: ["Administración de Empresas", "Comunicación Oral y Escrita"],
+};
+
+// Cuentas de DEMOSTRACIÓN del panel (solo copia local). La real del dueño: npm run crear-dueno
+const EQUIPO_DEMO = [
+  { correo: "dueno@studia.test", nombre: "Andros Castro", rol: "DUENO" as const },
+  { correo: "admin@studia.test", nombre: "Marcela Toro", rol: "ADMIN" as const },
+  { correo: "moderador@studia.test", nombre: "Luis Méndez", rol: "MODERADOR" as const },
+];
+
 const dias = (n: number) => new Date(Date.now() - n * 86400000);
 
 async function main() {
-  const adminCorreo = (process.env.SEED_ADMIN_EMAIL ?? "admin@marketplace.test").toLowerCase();
-  const adminPass = process.env.SEED_ADMIN_PASSWORD;
   const demoPass = process.env.SEED_DEMO_PASSWORD;
-  if (!adminPass || adminPass.length < 10 || !demoPass || demoPass.length < 8) {
-    throw new Error("Define SEED_ADMIN_PASSWORD (mín. 10) y SEED_DEMO_PASSWORD (mín. 8) en .env antes de sembrar datos.");
-  }
+  const equipoPass = process.env.SEED_EQUIPO_PASSWORD;
+  if (!demoPass || demoPass.length < 8) throw new Error("Define SEED_DEMO_PASSWORD (mín. 8) en .env antes de sembrar datos.");
 
-  for (const [nombre, slug, icono, descripcion] of CATEGORIAS) {
-    await prisma.categoria.upsert({ where: { slug }, update: { nombre, icono, descripcion }, create: { nombre, slug, icono, descripcion } });
+  for (const [i, [nombre, slug, icono, descripcion]] of CATEGORIAS.entries()) {
+    await prisma.categoria.upsert({ where: { slug }, update: { nombre, icono, descripcion }, create: { nombre, slug, icono, descripcion, orden: (i + 1) * 10 } });
   }
   console.log(`✔ ${CATEGORIAS.length} categorías`);
 
-  await prisma.usuario.upsert({
-    where: { correo: adminCorreo },
-    update: { rol: "ADMIN", activo: true, contrasenia: await bcrypt.hash(adminPass, 12) },
-    create: { correo: adminCorreo, nombre: "Administración Marketplace", rol: "ADMIN", contrasenia: await bcrypt.hash(adminPass, 12) },
-  });
-  console.log(`✔ administrador: ${adminCorreo}`);
+  for (const u of CATALOGO) {
+    const uni = await prisma.universidad.upsert({ where: { siglas: u.siglas }, update: {}, create: { nombre: u.nombre, siglas: u.siglas, dominioCorreo: u.dominio } });
+    for (const [carrera, materias] of u.carreras) {
+      const c = await prisma.carrera.upsert({ where: { universidadId_nombre: { universidadId: uni.id, nombre: carrera } }, update: {}, create: { universidadId: uni.id, nombre: carrera } });
+      for (const [nombre, codigo] of materias) {
+        await prisma.materia.upsert({ where: { carreraId_nombre: { carreraId: c.id, nombre } }, update: {}, create: { carreraId: c.id, nombre, codigo } });
+      }
+    }
+  }
+  console.log(`✔ catálogo académico: ${CATALOGO.length} universidades`);
 
-  // SEED_DEMO="false" crea solo categorías y administrador (sin estudiantes ficticios).
+  for (const [clave, valor] of [["moderacion_previa", "false"], ["max_publicaciones_dia", "20"], ["whatsapp_soporte", ""]]) {
+    await prisma.ajuste.upsert({ where: { clave }, update: {}, create: { clave, valor } });
+  }
+
+  // SEED_DEMO="false" crea solo categorías, catálogo académico y ajustes (sin cuentas ni servicios ficticios).
   if (process.env.SEED_DEMO === "false") {
-    console.log("ℹ SEED_DEMO=false: no se crean estudiantes ni servicios de demostración.");
+    console.log("ℹ SEED_DEMO=false: no se crean cuentas ni servicios de demostración.");
     return;
+  }
+
+  if (equipoPass && equipoPass.length >= 8) {
+    const hashEquipo = await bcrypt.hash(equipoPass, 12);
+    for (const e of EQUIPO_DEMO) {
+      await prisma.equipo.upsert({ where: { correo: e.correo }, update: {}, create: { ...e, contrasenia: hashEquipo, debeCambiarContrasenia: false } });
+    }
+    console.log(`✔ equipo del panel (demo): ${EQUIPO_DEMO.map((e) => e.correo).join(", ")}`);
   }
 
   if (await prisma.usuario.findUnique({ where: { correo: ESTUDIANTES[0]!.correo } })) {
@@ -118,11 +186,18 @@ async function main() {
   console.log(`✔ ${ESTUDIANTES.length} estudiantes de demostración`);
 
   const cats = Object.fromEntries((await prisma.categoria.findMany()).map((c) => [c.slug, c.id]));
+  const uth = await prisma.universidad.findUniqueOrThrow({ where: { siglas: "UTH" } });
+  await prisma.usuario.updateMany({ where: { id: { in: Object.values(ids) } }, data: { universidadId: uth.id } });
+  const materiasUth = await prisma.materia.findMany({ where: { carrera: { universidadId: uth.id } }, include: { carrera: true } });
+  const materiaId = (i: number) => {
+    const m = MATERIA_DE[i];
+    return m ? materiasUth.find((x) => x.carrera.nombre === m[0] && x.nombre === m[1])?.id : undefined;
+  };
   const servicios = [];
   for (const [i, [correo, cat, titulo, descripcion, precio, unidadPrecio, modalidad, horario]] of SERVICIOS.entries()) {
     servicios.push(
       await prisma.servicio.create({
-        data: { proveedorId: ids[correo]!, categoriaId: cats[cat]!, titulo, descripcion, precio, unidadPrecio, modalidad, horario, fechaPublicacion: dias(40 - i * 2) },
+        data: { proveedorId: ids[correo]!, categoriaId: cats[cat]!, materiaId: materiaId(i), titulo, descripcion, precio, unidadPrecio, modalidad, horario, fechaPublicacion: dias(40 - i * 2) },
       }),
     );
   }
@@ -163,6 +238,21 @@ async function main() {
     });
   }
   console.log(`✔ ${HISTORIAL.length} solicitudes con mensajes y reseñas`);
+
+  // Moderación: dos servicios esperando revisión, uno rechazado con motivo y un reporte abierto.
+  const fis = materiasUth.find((m) => m.nombre === "Física I")?.id;
+  const con = materiasUth.find((m) => m.nombre === "Contabilidad I")?.id;
+  await prisma.servicio.createMany({
+    data: [
+      { proveedorId: ids["carlos@marketplace.test"]!, categoriaId: cats["ciencias"]!, materiaId: fis, titulo: "Tutoría de Física I: cinemática y dinámica", descripcion: "Resolvemos ejercicios de movimiento, leyes de Newton y energía paso a paso, con guías de práctica para el parcial.", precio: 180, unidadPrecio: "HORA", modalidad: "PRESENCIAL", estado: "EN_REVISION", fechaPublicacion: dias(1) },
+      { proveedorId: ids["valeria@marketplace.test"]!, categoriaId: cats["matematicas"]!, materiaId: con, titulo: "Excel aplicado a Contabilidad I", descripcion: "Aprende a armar libro diario, mayor y balance de comprobación en Excel con fórmulas y tablas dinámicas.", precio: 160, unidadPrecio: "HORA", modalidad: "VIDEOCONFERENCIA", estado: "EN_REVISION", fechaPublicacion: dias(0.2) },
+      { proveedorId: ids["jose@marketplace.test"]!, categoriaId: cats["otros"]!, titulo: "Resúmenes de los parciales anteriores de Cálculo", descripcion: "Comparto los parciales resueltos de semestres pasados para que estudies.", precio: 100, unidadPrecio: "SERVICIO", estado: "RECHAZADO", motivoRechazo: "Comparte exámenes de otros estudiantes. Ofrece en su lugar una guía de práctica propia.", fechaPublicacion: dias(4), fechaRevision: dias(3) },
+    ],
+  });
+  await prisma.reporte.create({
+    data: { servicioId: servicios[2]!.id, reportanteId: ids["valeria@marketplace.test"]!, tipo: "EXAMEN_O_TAREA", motivo: "Parece que ofrece hacer el proyecto completo para entregarlo, no solo revisarlo.", fecha: dias(0.5) },
+  });
+  console.log("✔ moderación: 2 en revisión, 1 rechazado, 1 reporte abierto");
 }
 
 main()

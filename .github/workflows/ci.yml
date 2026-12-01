@@ -1,0 +1,61 @@
+# Revisión automática en cada cambio: base de datos limpia, migraciones (2 veces), tipos,
+# pruebas unitarias, compilación y pruebas de extremo a extremo con un navegador real.
+name: Revisión (CI)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: marketplace
+          POSTGRES_PASSWORD: ci_solo_pruebas
+          POSTGRES_DB: marketplace
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U marketplace" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://marketplace:ci_solo_pruebas@localhost:5432/marketplace
+      DATABASE_URL_UNPOOLED: postgresql://marketplace:ci_solo_pruebas@localhost:5432/marketplace
+      SESSION_SECRET: ci-solo-pruebas-session-secret-0123456789abcdef
+      APP_SECRET: ci-solo-pruebas-app-secret-0123456789abcdefghij
+      SEED_DEMO_PASSWORD: Demo#Estudiante2026
+      SEED_EQUIPO_PASSWORD: Equipo#Demo2026
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E_CHANNEL: chromium
+      E2E_URL: http://localhost:3005
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migraciones (dos veces, deben poder repetirse)
+        run: npx prisma migrate deploy && npx prisma migrate deploy
+      - name: Datos de demostración
+        run: npm run db:seed
+      - name: Tipos (TypeScript)
+        run: npx tsc --noEmit
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Compilar
+        run: npm run build
+      - name: Pruebas de extremo a extremo
+        run: |
+          npx playwright install --with-deps chromium
+          npx next start -p 3005 &
+          npx wait-on -t 60000 http://localhost:3005
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultados-pruebas
+          path: test-results/

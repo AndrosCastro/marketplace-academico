@@ -1,3 +1,4 @@
+// Conexión única a PostgreSQL con Prisma (consultas parametrizadas: sin inyección SQL).
 import { PrismaClient } from "@prisma/client";
 
 // Una sola instancia de Prisma por proceso (evita agotar conexiones en desarrollo).

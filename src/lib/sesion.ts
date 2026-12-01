@@ -72,7 +72,6 @@ export type UsuarioSesion = {
   id: string;
   nombre: string;
   correo: string;
-  rol: "ESTUDIANTE" | "ADMIN";
 };
 
 /** Devuelve el usuario autenticado o null. Se memoriza por petición. */
@@ -83,7 +82,7 @@ export const usuarioActual = cache(async (): Promise<UsuarioSesion | null> => {
 
   const sesion = await prisma.sesion.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { usuario: { select: { id: true, nombre: true, correo: true, rol: true, activo: true } } },
+    include: { usuario: { select: { id: true, nombre: true, correo: true, activo: true } } },
   });
   if (!sesion) return null;
 
@@ -100,8 +99,8 @@ export const usuarioActual = cache(async (): Promise<UsuarioSesion | null> => {
       .catch(() => {});
   }
 
-  const { id, nombre, correo, rol } = sesion.usuario;
-  return { id, nombre, correo, rol };
+  const { id, nombre, correo } = sesion.usuario;
+  return { id, nombre, correo };
 });
 
 /** Exige sesión; si no hay, redirige al inicio de sesión (RF-02). */
@@ -111,11 +110,6 @@ export async function requerirUsuario(destino?: string): Promise<UsuarioSesion> 
   return u;
 }
 
-export async function requerirAdmin(): Promise<UsuarioSesion> {
-  const u = await requerirUsuario("/admin");
-  if (u.rol !== "ADMIN") redirect("/?error=sin-permiso");
-  return u;
-}
 
 // ---------------------------------------------------------------------
 // Limitación de intentos (fuerza bruta)

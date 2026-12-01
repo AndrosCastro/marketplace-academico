@@ -27,6 +27,7 @@ export async function registrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
     nombre: str(fd, "nombre"),
     correo: str(fd, "correo"),
     carrera: str(fd, "carrera"),
+    universidadId: str(fd, "universidadId"),
     contrasenia: str(fd, "contrasenia"),
     confirmacion: str(fd, "confirmacion"),
   });
@@ -48,10 +49,16 @@ export async function registrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
   const existe = await prisma.usuario.findUnique({ where: { correo: r.data.correo }, select: { id: true } });
   if (existe) return { campos: { correo: "Este correo ya está registrado." }, valores };
 
+  // Universidad: la elegida, o la detectada por el dominio del correo institucional (p. ej. @uth.hn).
+  const dominio = r.data.correo.split("@")[1] ?? "";
+  const universidad = r.data.universidadId
+    ? await prisma.universidad.findFirst({ where: { id: r.data.universidadId, activa: true }, select: { id: true } })
+    : await prisma.universidad.findFirst({ where: { dominioCorreo: dominio, activa: true }, select: { id: true } });
+
   const hash = await bcrypt.hash(r.data.contrasenia, COSTO_BCRYPT);
   try {
     const u = await prisma.usuario.create({
-      data: { nombre: r.data.nombre, correo: r.data.correo, carrera: r.data.carrera, contrasenia: hash },
+      data: { nombre: r.data.nombre, correo: r.data.correo, carrera: r.data.carrera, universidadId: universidad?.id ?? null, contrasenia: hash },
     });
     await bitacora(u.id, "REGISTRO");
     await prisma.intentoAcceso.create({ data: { clave: claveRegistro, exitoso: true } });

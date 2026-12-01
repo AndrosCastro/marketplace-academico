@@ -1,0 +1,14 @@
+%% Cómo viaja una acción del panel: así se garantiza que nadie cambie datos sin permiso.
+sequenceDiagram
+  actor U as Persona del equipo
+  participant F as Formulario (navegador)
+  participant A as Server Action
+  participant DB as PostgreSQL
+  U->>F: clic en «Aprobar»
+  F->>A: envía datos (protección CSRF por origen)
+  A->>A: 1) equipoPara("moderacion") ¿sesión completa y permiso?
+  A->>A: 2) zod valida los datos
+  A->>DB: 3) UPDATE parametrizado y condicionado al estado
+  DB-->>A: la base vuelve a validar (CHECK, llaves foráneas)
+  A->>DB: 4) bitácora con antes → después
+  A-->>F: 5) resultado { ok } o { error }

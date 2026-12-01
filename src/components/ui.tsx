@@ -1,3 +1,4 @@
+// Piezas visuales compartidas del sitio: avatar, estrellas, estado, precio, tarjeta de servicio, avisos y paginación.
 import Link from "next/link";
 import { colorDe, iniciales, lempiras } from "@/lib/formato";
 import { etiquetaEstado, type Estado } from "@/lib/estados";
@@ -59,6 +60,7 @@ export type ServicioTarjeta = {
   unidadPrecio: "HORA" | "SERVICIO";
   modalidad: "PRESENCIAL" | "VIDEOCONFERENCIA" | null;
   categoria: { nombre: string; icono: string };
+  materia?: { nombre: string; siglas: string } | null;
   proveedor: { id: string; nombre: string; reputacion: number | null; totalResenas: number };
 };
 
@@ -78,6 +80,11 @@ export function TarjetaServicio({ s }: { s: ServicioTarjeta }) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="line-clamp-2 text-lg leading-snug font-bold group-hover:text-bosque-700">{s.titulo}</h3>
+        {s.materia && (
+          <p className="text-xs font-semibold text-bosque-700">
+            📚 {s.materia.nombre} · {s.materia.siglas}
+          </p>
+        )}
         <p className="line-clamp-2 text-sm text-tinta/65">{s.descripcion}</p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div className="flex min-w-0 items-center gap-2.5">

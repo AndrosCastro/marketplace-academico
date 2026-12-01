@@ -1,0 +1,8 @@
+%% Casos de uso por actor (CU-01 a CU-12 de la SRS + panel).
+flowchart LR
+  V([Visitante]) --- CU5(CU-05 Registrarse) & CU8(CU-08 Buscar y consultar)
+  E([Estudiante]) --- CU6(CU-06 Iniciar sesión) & CU7(CU-07 Gestionar perfil) & CU2(CU-02 Solicitar servicio) & CU11(CU-11 Conversar y enviar archivos) & CU4(CU-04 Calificar) & FAV(Guardar favoritos) & REP(Reportar publicación)
+  P([Proveedor]) --- CU1(CU-01 Publicar servicio) & CU9(CU-09 Modificar o retirar) & CU3(CU-03 Atender solicitud) & CU10(CU-10 Confirmar pago)
+  M([Moderador]) --- MOD(Aprobar o rechazar con motivo) & ATR(Atender reportes) & CAT(Editar catálogo académico)
+  A([Administrador]) --- AJ(Ajustes y moderación previa) & MIE(Suspender miembros)
+  D([Dueño]) --- EQ(Equipo y roles) & BIT(Ver bitácora)

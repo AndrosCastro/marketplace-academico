@@ -1,3 +1,4 @@
+// Utilidades de formularios: tipo del estado, lectura segura de campos y redirección solo a rutas internas.
 export type EstadoForm =
   | {
       ok?: string;

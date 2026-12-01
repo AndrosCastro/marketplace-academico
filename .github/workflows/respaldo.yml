@@ -1,0 +1,34 @@
+# Respaldo diario de la base de datos de producción (Neon), guardado 90 días como artefacto.
+# Necesita el secreto NEON_DATABASE_URL en GitHub (Settings → Secrets → Actions).
+# Si el secreto no existe, el trabajo termina sin hacer nada (no falla).
+name: Respaldo diario
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # 3:00 a. m. hora de Honduras (UTC−6)
+  workflow_dispatch:
+
+jobs:
+  respaldar:
+    runs-on: ubuntu-latest
+    env:
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+    steps:
+      - name: ¿Hay secreto configurado?
+        id: hay
+        run: echo "ok=$([ -n "$NEON_DATABASE_URL" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+      - name: Instalar pg_dump 16
+        if: steps.hay.outputs.ok == 'si'
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client-16 || sudo apt-get install -y postgresql-client
+      - name: Respaldar (sin sesiones ni intentos de acceso)
+        if: steps.hay.outputs.ok == 'si'
+        run: |
+          pg_dump "$NEON_DATABASE_URL" --no-owner --no-privileges \
+            --exclude-table-data=sesiones --exclude-table-data=equipo_sesiones --exclude-table-data=intentos_acceso \
+            | gzip > respaldo-$(date -u +%Y-%m-%d).sql.gz
+      - uses: actions/upload-artifact@v4
+        if: steps.hay.outputs.ok == 'si'
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: respaldo-*.sql.gz
+          retention-days: 90

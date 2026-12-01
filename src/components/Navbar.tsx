@@ -1,3 +1,4 @@
+// Barra superior del sitio: logo studia, menú según haya sesión, aviso de solicitudes pendientes y selector de tema.
 import Link from "next/link";
 import { usuarioActual } from "@/lib/sesion";
 import { prisma } from "@/lib/db";
@@ -27,7 +28,7 @@ export async function Navbar() {
         { href: "/servicios", txt: "Explorar" },
         { href: "/solicitudes", txt: "Solicitudes", badge: n },
         { href: "/mis-servicios", txt: "Mis servicios" },
-        ...(u.rol === "ADMIN" ? [{ href: "/admin", txt: "Admin" }] : []),
+        { href: "/favoritos", txt: "Favoritos" },
       ]
     : [{ href: "/servicios", txt: "Explorar servicios" }];
 
