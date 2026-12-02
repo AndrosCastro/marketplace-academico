@@ -13,7 +13,8 @@ if (PRODUCCION && !existsSync(ARCHIVO_ENV)) throw new Error("No existe .env.verc
 if (existsSync(ARCHIVO_ENV)) {
   for (const l of readFileSync(ARCHIVO_ENV, "utf8").split(/\r?\n/)) {
     const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
-    if (m && process.env[m[1]!] === undefined) process.env[m[1]!] = m[2];
+    // En producción se sobrescribe: Prisma ya cargó el .env local al importarse.
+    if (m && (PRODUCCION || process.env[m[1]!] === undefined)) process.env[m[1]!] = m[2];
   }
 }
 
@@ -35,7 +36,6 @@ function preguntar(texto: string, oculto = false): Promise<string> {
 }
 
 const db = new PrismaClient();
-console.log(PRODUCCION ? "▶ Base en línea (Neon, producción)" : "▶ Base local (Docker)");
 console.log(PRODUCCION ? "▶ Base en línea (Neon, producción)" : "▶ Base local (Docker)");
 try {
   const correo = (await preguntar("Correo del dueño: ")).toLowerCase();
