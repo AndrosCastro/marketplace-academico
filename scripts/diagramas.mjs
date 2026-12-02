@@ -8,7 +8,7 @@ const tema = {
   theme: "base",
   // Tamaño natural (sin encoger al ancho de la página) para que el texto se lea bien.
   flowchart: { useMaxWidth: false },
-  er: { useMaxWidth: false },
+  er: { useMaxWidth: false, fontSize: 22 }, // más grande: el E-R se imprime en una sola página
   sequence: { useMaxWidth: false },
   state: { useMaxWidth: false },
   themeVariables: {
