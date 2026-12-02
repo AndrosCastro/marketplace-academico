@@ -1,13 +1,17 @@
 // Crea la cuenta del DUEÑO del panel desde la terminal. La contraseña se escribe oculta (no se ve).
-// Uso:  npm run crear-dueno
+// Uso:  npm run crear-dueno                  (base local)
+//       npm run crear-dueno -- --produccion   (base en línea de Neon, lee .env.vercel)
 // Al entrar al panel por primera vez, se configura Microsoft Authenticator con el QR.
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createInterface } from "node:readline";
 import { readFileSync, existsSync } from "node:fs";
 
-if (existsSync(".env")) {
-  for (const l of readFileSync(".env", "utf8").split(/\r?\n/)) {
+const PRODUCCION = process.argv.includes("--produccion");
+const ARCHIVO_ENV = PRODUCCION ? ".env.vercel" : ".env";
+if (PRODUCCION && !existsSync(ARCHIVO_ENV)) throw new Error("No existe .env.vercel (descárgalo con: npx vercel env pull .env.vercel).");
+if (existsSync(ARCHIVO_ENV)) {
+  for (const l of readFileSync(ARCHIVO_ENV, "utf8").split(/\r?\n/)) {
     const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
     if (m && process.env[m[1]!] === undefined) process.env[m[1]!] = m[2];
   }
@@ -31,6 +35,8 @@ function preguntar(texto: string, oculto = false): Promise<string> {
 }
 
 const db = new PrismaClient();
+console.log(PRODUCCION ? "▶ Base en línea (Neon, producción)" : "▶ Base local (Docker)");
+console.log(PRODUCCION ? "▶ Base en línea (Neon, producción)" : "▶ Base local (Docker)");
 try {
   const correo = (await preguntar("Correo del dueño: ")).toLowerCase();
   const nombre = await preguntar("Nombre completo: ");
