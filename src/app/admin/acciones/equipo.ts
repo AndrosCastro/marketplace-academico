@@ -39,7 +39,7 @@ export async function crearCuentaEquipo(_: EstadoForm, fd: FormData): Promise<Es
   }
   revalidatePath("/admin/equipo");
   // Se muestra una sola vez. Debe entregarse EN PERSONA, nunca por chat.
-  return { ok: `Cuenta creada. Contraseña temporal (entrégala en persona): ${temporal}` };
+  return { ok: `Cuenta creada. Contraseña temporal (entrégala en persona): ${temporal} — debe entrar por /admin/login, no por el login de estudiantes.` };
 }
 
 export async function cambiarRolEquipo(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
