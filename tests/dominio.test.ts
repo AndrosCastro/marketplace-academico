@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { evaluarTransicion, accionesDisponibles, chatHabilitado, contactoVisible } from "../src/lib/estados";
 import { calcularPromedio, formatoReputacion } from "../src/lib/reputacion";
 import { registroSchema, servicioSchema, resenaSchema, violaIntegridadAcademica, perfilSchema } from "../src/lib/validacion";
-import { validarArchivo, TAMANO_MAXIMO } from "../src/lib/archivos";
+import { validarArchivo, TAMANO_MAXIMO, imagenSegura } from "../src/lib/archivos";
 import { rutaSegura } from "../src/lib/form";
 
 describe("Máquina de estados de la solicitud (RF-11, RF-15)", () => {
@@ -108,6 +108,14 @@ describe("Archivos del chat (RF-16, CP-23)", () => {
   it("rechaza extensiones no permitidas y contenido disfrazado", () => {
     expect(validarArchivo("virus.exe", 100, new Uint8Array([0x4d, 0x5a])).ok).toBe(false);
     expect(validarArchivo("falso.pdf", 100, new Uint8Array([0x4d, 0x5a, 0, 0])).ok).toBe(false);
+  });
+  it("solo muestra en la página imágenes con firma real; un WAV renombrado a .webp se rechaza", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    expect(imagenSegura("image/png", png)).toBe(true);
+    expect(imagenSegura("image/png", pdf)).toBe(false);
+    expect(imagenSegura("application/pdf", pdf)).toBe(false);
+    const wav = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
+    expect(validarArchivo("audio.webp", 100, wav).ok).toBe(false);
   });
 });
 

@@ -1,9 +1,11 @@
-// Descarga de archivos del chat: solo para el cliente o el proveedor de la solicitud (RN-12, CP-22).
+// Archivos del chat: solo para el cliente o el proveedor de la solicitud (RN-12, CP-22).
+// Con ?ver=1 una imagen verificada se muestra en la página; todo lo demás siempre se descarga.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { usuarioActual, bitacora } from "@/lib/sesion";
+import { imagenSegura } from "@/lib/archivos";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const u = await usuarioActual();
   if (!u) return new NextResponse("No autorizado", { status: 401 });
@@ -24,11 +26,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   const nombre = (m.archivoNombre ?? "archivo").replace(/["\r\n]/g, "_");
+  // Vista previa solo para PNG, JPG, GIF o WebP cuya firma real coincide. Lo demás siempre se descarga,
+  // y todo va con nosniff y una CSP sandbox: nada se ejecuta en el navegador.
+  const enLinea = new URL(req.url).searchParams.get("ver") === "1" && imagenSegura(m.archivoTipo, m.archivoDatos);
   return new NextResponse(Buffer.from(m.archivoDatos), {
     headers: {
       "Content-Type": m.archivoTipo ?? "application/octet-stream",
-      // Siempre como descarga: nunca se ejecuta en el navegador
-      "Content-Disposition": `attachment; filename="${nombre.replace(/[^\x20-\x7E]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(nombre)}`,
+      "Content-Disposition": `${enLinea ? "inline" : "attachment"}; filename="${nombre.replace(/[^\x20-\x7E]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(nombre)}`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
       "Content-Security-Policy": "default-src 'none'; sandbox",

@@ -14,7 +14,7 @@ export const TIPOS_PERMITIDOS: Tipo[] = [
   { ext: ["png"], mime: "image/png", firma: (b) => empieza(b, [0x89, 0x50, 0x4e, 0x47]) },
   { ext: ["jpg", "jpeg"], mime: "image/jpeg", firma: (b) => empieza(b, [0xff, 0xd8, 0xff]) },
   { ext: ["gif"], mime: "image/gif", firma: (b) => empieza(b, [0x47, 0x49, 0x46, 0x38]) },
-  { ext: ["webp"], mime: "image/webp", firma: (b) => empieza(b, [0x52, 0x49, 0x46, 0x46]) },
+  { ext: ["webp"], mime: "image/webp", firma: (b) => empieza(b, [0x52, 0x49, 0x46, 0x46]) && empieza(b.subarray(8), [0x57, 0x45, 0x42, 0x50]) },
   { ext: ["docx"], mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", firma: esZip },
   { ext: ["xlsx"], mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", firma: esZip },
   { ext: ["pptx"], mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", firma: esZip },
@@ -38,4 +38,16 @@ export function validarArchivo(nombre: string, tamano: number, bytes: Uint8Array
     if (bytes.subarray(0, 4096).includes(0)) return { ok: false, error: "El archivo de texto no es válido." };
   }
   return { ok: true, mime: tipo.mime, nombre: limpio };
+}
+
+// Imágenes que el chat puede mostrar dentro de la página (vista previa). SVG no está permitido:
+// puede llevar código. Antes de mostrarla se vuelve a revisar la firma real del archivo.
+const IMAGENES_EN_LINEA = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+export const esImagen = (mime: string | null | undefined) => !!mime && IMAGENES_EN_LINEA.includes(mime);
+
+export function imagenSegura(mime: string | null | undefined, bytes: Uint8Array): boolean {
+  if (!esImagen(mime)) return false;
+  const tipo = TIPOS_PERMITIDOS.find((t) => t.mime === mime);
+  return !!tipo?.firma?.(bytes);
 }

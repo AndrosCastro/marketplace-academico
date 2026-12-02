@@ -74,9 +74,9 @@ Las cuentas de demostración están definidas en `prisma/seed.ts` y usan las con
 ## Pruebas
 
 ```bash
-npm test                                   # 41 pruebas unitarias (reglas de negocio y seguridad)
+npm test                                   # 42 pruebas unitarias (reglas de negocio y seguridad)
 npm run build && npm start -- -p 3005      # en otra terminal
-npm run test:e2e                           # 47 pruebas E2E (usa Edge/Chrome instalados)
+npm run test:e2e                           # 48 pruebas E2E (usa Edge/Chrome instalados)
 ```
 
 > ⚠️ Las pruebas E2E crean y luego eliminan sus propios usuarios. Ejecútalas solo contra la base de datos local, nunca contra producción.

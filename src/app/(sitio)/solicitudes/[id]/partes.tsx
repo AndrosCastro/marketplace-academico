@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { etiquetaEstado, FLUJO_PRINCIPAL, chatHabilitado, contactoVisible, type Estado } from "@/lib/estados";
 import { fecha, fechaHora, tamanoArchivo } from "@/lib/formato";
-import { ACCEPT_ATTR } from "@/lib/archivos";
+import { ACCEPT_ATTR, esImagen } from "@/lib/archivos";
+import { ImagenChat } from "@/components/ImagenChat";
 import { Avatar } from "@/components/ui";
 import { FormChat } from "@/components/forms/SolicitudForms";
 
@@ -55,9 +56,9 @@ export function LineaTiempo({ estado, fechas }: { estado: Estado; fechas: Partia
   );
 }
 
-type Mensaje = { id: string; contenido: string | null; fechaEnvio: Date; remitenteId: string; archivoNombre: string | null; archivoTamano: number | null };
+type Mensaje = { id: string; contenido: string | null; fechaEnvio: Date; remitenteId: string; archivoNombre: string | null; archivoTamano: number | null; archivoTipo: string | null };
 
-/** Chat privado de la solicitud (RF-16, RN-12). Los archivos se descargan por una ruta que revisa permisos. */
+/** Chat privado de la solicitud (RF-16, RN-12). Los archivos pasan por una ruta que revisa permisos; las imágenes se ven sin descargarlas. */
 export function ChatSolicitud({ solicitudId, estado, mensajes, yoId, otraNombre }: { solicitudId: string; estado: Estado; mensajes: Mensaje[]; yoId: string; otraNombre: string }) {
   return (
     <section className="tarjeta flex flex-col overflow-hidden">
@@ -74,7 +75,10 @@ export function ChatSolicitud({ solicitudId, estado, mensajes, yoId, otraNombre 
               <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${mio ? "rounded-br-sm bg-bosque-700 text-sobre-marca" : "rounded-bl-sm bg-superficie ring-1 ring-tinta/10"}`}>
                 {!mio && <p className="mb-0.5 text-xs font-bold text-bosque-700">{otraNombre}</p>}
                 {m.contenido && <p className="whitespace-pre-line break-words">{m.contenido}</p>}
-                {m.archivoNombre && (
+                {m.archivoNombre && esImagen(m.archivoTipo) && (
+                  <ImagenChat id={m.id} nombre={m.archivoNombre} tamano={tamanoArchivo(m.archivoTamano ?? 0)} />
+                )}
+                {m.archivoNombre && !esImagen(m.archivoTipo) && (
                   <a
                     href={`/api/archivos/${m.id}`}
                     className={`mt-1.5 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${mio ? "bg-sobre-marca/15 hover:bg-sobre-marca/25" : "bg-bosque-50 hover:bg-bosque-100"}`}

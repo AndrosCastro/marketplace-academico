@@ -51,6 +51,6 @@ Cada diagrama está en texto (`.mmd`, mermaid) y en imagen (`.png`). Para regene
 
 | Tipo | Herramienta | Cantidad | Comando |
 |---|---|---|---|
-| Unitarias (reglas de negocio y seguridad) | Vitest | 41 | `npm test` |
-| Extremo a extremo (CP-01 a CP-34 + panel PA-01 a PA-14) | Playwright con Edge y Chrome | 47 | `npm run test:e2e` |
+| Unitarias (reglas de negocio y seguridad) | Vitest | 42 | `npm test` |
+| Extremo a extremo (CP-01 a CP-34 + panel PA-01 a PA-14) | Playwright con Edge y Chrome | 48 | `npm run test:e2e` |
 | Revisión automática en cada cambio | GitHub Actions (`.github/workflows/ci.yml`) | migraciones ×2, tipos, pruebas y build | automática al subir a GitHub |

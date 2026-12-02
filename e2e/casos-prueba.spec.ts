@@ -282,6 +282,34 @@ test("CP-22 Mensaje con PDF: lo ve la otra parte y no una tercera persona", asyn
   expect(rC.status()).toBe(404);
 });
 
+test("CP-22b Una imagen del chat se ve sin descargarla; un PDF sigue siendo descarga", async () => {
+  // PNG real de 1×1 píxel
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+  await pB.goto(`/solicitudes/${solicitudId}`);
+  await pB.locator('input[name="archivo"]').setInputFiles({ name: "comprobante.png", mimeType: "image/png", buffer: png });
+  await pB.getByRole("button", { name: "Enviar" }).click();
+  await expect(pB.getByRole("button", { name: "Ver imagen comprobante.png" })).toBeVisible({ timeout: 15000 });
+
+  await pA.goto(`/solicitudes/${solicitudId}`);
+  const miniatura = pA.getByRole("button", { name: "Ver imagen comprobante.png" });
+  await expect(miniatura).toBeVisible();
+  // La imagen carga de verdad (no queda rota)
+  await expect.poll(() => miniatura.locator("img").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1);
+  await miniatura.click();
+  await expect(pA.getByRole("dialog", { name: "comprobante.png" })).toBeVisible();
+  await pA.getByRole("button", { name: "Cerrar" }).click();
+
+  const id = (await pA.getByRole("link", { name: /comprobante\.png/ }).getAttribute("href"))!.split("/").pop()!;
+  const r = await pA.request.get(`/api/archivos/${id}?ver=1`);
+  expect(r.headers()["content-disposition"]).toMatch(/^inline/);
+  expect(r.headers()["content-type"]).toBe("image/png");
+  expect(r.headers()["x-content-type-options"]).toBe("nosniff");
+  // Un PDF pedido con ?ver=1 se sigue descargando, y un tercero no ve la imagen
+  const rPdf = await pA.request.get(`/api/archivos/${mensajeArchivoId}?ver=1`);
+  expect(rPdf.headers()["content-disposition"]).toContain("attachment");
+  expect((await pC.request.get(`/api/archivos/${id}?ver=1`)).status()).toBe(404);
+});
+
 test("CP-23 Enviar un archivo mayor al límite se rechaza", async () => {
   await pB.goto(`/solicitudes/${solicitudId}`);
   const grande = Buffer.alloc(Math.round(4.2 * 1024 * 1024), 0x41);
